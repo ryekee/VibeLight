@@ -164,7 +164,7 @@
 
 与项目"绝不阻塞、静默降级"的既有哲学一致：
 - 推送以 `Task{}` **fire-and-forget** 发出，绝不阻塞事件处理或灯光渲染。
-- `URLSession` 设短超时（5 s）；任何失败（无网络、key 错、服务器 5xx）**全部吞掉**并写诊断日志，不上抛。
+- `URLSession` 设短超时（5 s）；任何失败（无网络、key 错、服务器 5xx）以 `try?` **静默吞掉**、不上抛——与现有灯光驱动（`BrokerEmulatedDriver`/`ScenePackDriver` 同样 `try?` 吞掉 HA REST 失败）的约定一致。诊断入口是下面的「发送测试通知」按钮（投递路径刻意不打日志，避免泄露 device key / 推送正文）。
 - 未启用 / `deviceKey` 为空 → `BrokerHost` 装 `NoopNotifier`；`EventRouter` 另有 `enabled` 闸，关时连 `NotificationEvent` 都不构造。
 - 设置页提供 **「发送测试通知」按钮**（仿 `NetworkPage` 探测按钮）：`BarkNotifier.sendTest()` 返回 `Result`，UI 内联显示 ✓ 已发送 / ✗ 错误——这是用户验证 `serverURL` + `deviceKey` 是否正确的可靠途径。
 

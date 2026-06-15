@@ -78,7 +78,7 @@ struct NotificationsPage: View {
                 }
             }
 
-            Text("Pause silences push too. Push still fires when you're away from home. Get the Bark app from the App Store.")
+            Text("Pause silences push too. Push still fires when you're away from home. Get the Bark app from the App Store. Note: the project name and any notification text are sent to your Bark server — when using the public server they transit a third party.")
                 .font(.caption)
                 .foregroundColor(.secondary)
                 .padding(.top, 8)
