@@ -66,9 +66,10 @@ struct SettingsWindow: View {
     @ViewBuilder
     private func pageContent(for destination: SettingsDestination) -> some View {
         switch destination {
-        case .general:      GeneralPage(viewModel: viewModel)
-        case .integrations: IntegrationsPage(viewModel: viewModel)
-        case .lightEffects: LightEffectsPage(viewModel: viewModel)
+        case .general:         GeneralPage(viewModel: viewModel)
+        case .integrations:    IntegrationsPage(viewModel: viewModel)
+        case .notifications:   NotificationsPage(viewModel: viewModel)
+        case .lightEffects:    LightEffectsPage(viewModel: viewModel)
         case .network:      NetworkPage(viewModel: viewModel)
         case .scenePack:    ScenePackPage(viewModel: viewModel)
         case .diagnostics:  DiagnosticsPage(viewModel: viewModel)
