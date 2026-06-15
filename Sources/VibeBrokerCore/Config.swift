@@ -66,17 +66,20 @@ public struct Config: Sendable {
     public let homeAssistant: HAConfig
     public let behavior: BehaviorConfig
     public let colors: [State: ColorConfig]
+    public let notifications: NotificationConfig
 
     public init(
         broker: BrokerConfig,
         homeAssistant: HAConfig,
         behavior: BehaviorConfig,
-        colors: [State: ColorConfig]
+        colors: [State: ColorConfig],
+        notifications: NotificationConfig = .disabled
     ) {
         self.broker = broker
         self.homeAssistant = homeAssistant
         self.behavior = behavior
         self.colors = colors
+        self.notifications = notifications
     }
 
     private struct Raw: Codable {
@@ -84,6 +87,7 @@ public struct Config: Sendable {
         let homeAssistant: HAConfig
         let behavior: BehaviorConfig
         let colors: [String: ColorConfig]
+        let notifications: NotificationConfig?
     }
 
     public static func parse(_ data: Data) throws -> Config {
@@ -101,7 +105,8 @@ public struct Config: Sendable {
             broker: raw.broker,
             homeAssistant: raw.homeAssistant,
             behavior: raw.behavior,
-            colors: byState
+            colors: byState,
+            notifications: raw.notifications ?? .disabled
         )
     }
 
