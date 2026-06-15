@@ -5,6 +5,7 @@ public actor EventRouter {
     private let store: SessionStore
     private var driver: any LightDriver
     private var config: Config
+    private var notifier: any Notifier
 
     private var errorClearTasks: [String: Task<Void, Never>] = [:]
     private var debounceTask: Task<Void, Never>?
@@ -32,14 +33,20 @@ public actor EventRouter {
         driver = newDriver
     }
 
+    public func setNotifier(_ newNotifier: any Notifier) {
+        notifier = newNotifier
+    }
+
     public func setConfig(_ newConfig: Config) {
         config = newConfig
     }
 
-    public init(store: SessionStore, driver: any LightDriver, config: Config) {
+    public init(store: SessionStore, driver: any LightDriver, config: Config,
+                notifier: any Notifier = NoopNotifier()) {
         self.store = store
         self.driver = driver
         self.config = config
+        self.notifier = notifier
     }
 
     public func handle(_ request: HTTPRequest) async -> HTTPResponse {
@@ -65,6 +72,8 @@ public actor EventRouter {
         }
         do {
             let event = try HookEvent.parse(hookName: hookName, body: request.body)
+
+            let before = await store.snapshot()[event.sessionId]?.state
             await store.handle(event)
 
             errorClearTasks[event.sessionId]?.cancel()
@@ -73,14 +82,32 @@ public actor EventRouter {
             await renderEffective()
 
             let snapshot = await store.snapshot()
-            if let record = snapshot[event.sessionId], record.state == .error {
-                scheduleErrorClear(sessionId: event.sessionId)
+            if let record = snapshot[event.sessionId] {
+                maybeNotify(record: record, previous: before, message: event.notificationMessage)
+                if record.state == .error {
+                    scheduleErrorClear(sessionId: event.sessionId)
+                }
             }
 
             return HTTPResponse(status: 204, body: Data())
         } catch {
             return HTTPResponse(status: 400, body: Data("\(error)".utf8))
         }
+    }
+
+    /// Fire a push when a session crosses *into* a configured trigger state.
+    /// Pause silences push; "away" is not wired to `paused`, so push still fires when away.
+    private func maybeNotify(record: SessionRecord, previous: State?, message: String?) {
+        guard config.notifications.enabled,
+              record.state != previous,
+              config.notifications.triggerStates.contains(record.state),
+              !paused else { return }
+        let event = NotificationEvent(
+            state: record.state, cwd: record.cwd,
+            sessionId: record.id, message: message
+        )
+        let notifier = self.notifier
+        Task { await notifier.notify(event) }
     }
 
     private func scheduleErrorClear(sessionId: String) {
