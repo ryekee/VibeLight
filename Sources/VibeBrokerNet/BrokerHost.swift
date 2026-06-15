@@ -11,11 +11,21 @@ public actor BrokerHost {
     private let store: SessionStore
     private let haClient: HAClient
     private var driver: any LightDriver
+    /// Retained for symmetry with `driver`; the router holds the live copy.
+    private var notifier: any Notifier
     private var mode: DriverMode = .brokerEmulated
     private let router: EventRouter
     private let listener: HTTPListener
 
     private var pruneTask: Task<Void, Never>?
+
+    static func makeNotifier(config: Config) -> any Notifier {
+        let n = config.notifications
+        guard n.enabled, !n.deviceKey.trimmingCharacters(in: .whitespaces).isEmpty else {
+            return NoopNotifier()
+        }
+        return BarkNotifier(config: n)
+    }
 
     public init(config: Config) {
         self.config = config
@@ -26,7 +36,9 @@ public actor BrokerHost {
         )
         let initial = BrokerEmulatedDriver(client: haClient, config: config)
         self.driver = initial
-        self.router = EventRouter(store: store, driver: initial, config: config)
+        let initialNotifier = Self.makeNotifier(config: config)
+        self.notifier = initialNotifier
+        self.router = EventRouter(store: store, driver: initial, config: config, notifier: initialNotifier)
         let router = self.router
         self.listener = HTTPListener(port: config.broker.port) { request in
             await router.handle(request)
@@ -130,6 +142,11 @@ public actor BrokerHost {
             driver = ScenePackDriver(client: haClient)
         }
         await router.setDriver(driver)
+        let newNotifier = Self.makeNotifier(config: newConfig)
+        notifier = newNotifier
+        // Update config before swapping the notifier so any event handled mid-reload
+        // gates on the new trigger settings rather than the old ones.
         await router.setConfig(newConfig)
+        await router.setNotifier(newNotifier)
     }
 }

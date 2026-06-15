@@ -99,3 +99,48 @@ final class BrokerHostDriverModeTests: XCTestCase {
         XCTAssertTrue(snapshot.isEmpty)
     }
 }
+
+final class BrokerHostNotifierTests: XCTestCase {
+    private func baseConfig() -> Config {
+        Config(
+            broker: BrokerConfig(port: 0),
+            homeAssistant: HAConfig(url: URL(string: "http://h:8123")!, token: "t", lightEntity: "light.x"),
+            behavior: BehaviorConfig(sessionTtlSeconds: 300, errorAutoClearSeconds: 5,
+                                     doneBlinkSeconds: 2, waitingInputBlinkSeconds: 3, debounceMillis: 0),
+            colors: [
+                .idle:         ColorConfig(rgb: [80, 30, 120],  brightness: 80,  effect: .solid),
+                .working:      ColorConfig(rgb: [40, 120, 255], brightness: 200, effect: .breathe),
+                .compacting:   ColorConfig(rgb: [240, 220, 60], brightness: 200, effect: .breathe),
+                .waitingInput: ColorConfig(rgb: [255, 140, 30], brightness: 220, effect: .blinkThenSolid),
+                .needsAuth:    ColorConfig(rgb: [255, 30, 30],  brightness: 230, effect: .solid),
+                .error:        ColorConfig(rgb: [255, 30, 30],  brightness: 230, effect: .blink),
+                .done:         ColorConfig(rgb: [80, 30, 120],  brightness: 200, effect: .blink),
+            ]
+        )
+    }
+
+    func testMakeNotifierReturnsNoopWhenDisabled() {
+        let n = BrokerHost.makeNotifier(config: baseConfig())   // notifications == .disabled
+        XCTAssertTrue(n is NoopNotifier)
+    }
+
+    func testMakeNotifierReturnsNoopWhenEnabledButKeyEmpty() {
+        let base = baseConfig()
+        let cfg = Config(broker: base.broker, homeAssistant: base.homeAssistant,
+                         behavior: base.behavior, colors: base.colors,
+                         notifications: NotificationConfig(enabled: true,
+                            serverURL: URL(string: "https://api.day.app")!, deviceKey: "  ",
+                            triggerStates: [.done]))
+        XCTAssertTrue(BrokerHost.makeNotifier(config: cfg) is NoopNotifier)
+    }
+
+    func testMakeNotifierReturnsBarkWhenEnabledWithKey() {
+        let base = baseConfig()
+        let cfg = Config(broker: base.broker, homeAssistant: base.homeAssistant,
+                         behavior: base.behavior, colors: base.colors,
+                         notifications: NotificationConfig(enabled: true,
+                            serverURL: URL(string: "https://api.day.app")!, deviceKey: "abc",
+                            triggerStates: [.done]))
+        XCTAssertTrue(BrokerHost.makeNotifier(config: cfg) is BarkNotifier)
+    }
+}
