@@ -20,5 +20,11 @@
     "needs_auth":   { "rgb": [255, 30, 30],  "brightness": 230, "effect": "solid" },
     "error":        { "rgb": [255, 30, 30],  "brightness": 230, "effect": "blink" },
     "done":         { "rgb": [80, 30, 120],  "brightness": 200, "effect": "blink" }
+  },
+  "notifications": {
+    "enabled": false,
+    "serverURL": "https://api.day.app",
+    "deviceKey": "",
+    "triggerStates": ["waiting_input", "needs_auth", "done"]
   }
 }

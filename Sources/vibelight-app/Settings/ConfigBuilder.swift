@@ -18,6 +18,12 @@ enum ConfigBuilder {
         guard !settings.haLightEntity.isEmpty else { throw BuildError.missingLightEntity }
         guard let token = settings.haToken, !token.isEmpty else { throw BuildError.missingToken }
 
+        let notifications = NotificationConfig(
+            enabled: settings.pushEnabled,
+            serverURL: Self.resolvedBarkServerURL(settings.barkServerURL),
+            deviceKey: settings.barkDeviceKey ?? "",
+            triggerStates: settings.pushTriggerStates
+        )
         return Config(
             broker: BrokerConfig(port: UInt16(settings.brokerPort)),
             homeAssistant: HAConfig(url: url, token: token, lightEntity: settings.haLightEntity),
@@ -28,7 +34,8 @@ enum ConfigBuilder {
                 waitingInputBlinkSeconds: 3,
                 debounceMillis: 100
             ),
-            colors: settings.colors
+            colors: settings.colors,
+            notifications: notifications
         )
     }
 
@@ -65,8 +72,22 @@ enum ConfigBuilder {
             ]
         }
         raw["colors"] = colorsOut
+        raw["notifications"] = [
+            "enabled": settings.pushEnabled,
+            "serverURL": Self.resolvedBarkServerURL(settings.barkServerURL).absoluteString,
+            "deviceKey": settings.barkDeviceKey ?? "",
+            "triggerStates": settings.pushTriggerStates.map { $0.serializedName }.sorted(),
+        ]
 
         let data = try JSONSerialization.data(withJSONObject: raw, options: .prettyPrinted)
         try data.write(to: path, options: .atomic)
+    }
+
+    /// Resolve the Bark server URL, falling back to the public server when the
+    /// stored string isn't a valid URL. Used by both `build` and `writeConfigJSON`
+    /// so the in-memory Config and the on-disk JSON never diverge (and the written
+    /// URL is always parseable by the CLI).
+    private static func resolvedBarkServerURL(_ raw: String) -> URL {
+        URL(string: raw) ?? URL(string: "https://api.day.app")!
     }
 }

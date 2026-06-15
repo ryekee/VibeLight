@@ -40,12 +40,41 @@ final class SettingsStore: ObservableObject {
     @Published var homeSSIDHint: String? {
         didSet { defaults.set(homeSSIDHint, forKey: Keys.homeSSIDHint.rawValue); fire() }
     }
+    @Published var pushEnabled: Bool {
+        didSet { defaults.set(pushEnabled, forKey: Keys.pushEnabled.rawValue); fire() }
+    }
+    @Published var barkServerURL: String {
+        didSet { defaults.set(barkServerURL, forKey: Keys.barkServerURL.rawValue); fire() }
+    }
+    @Published var notifyWaitingInput: Bool {
+        didSet { defaults.set(notifyWaitingInput, forKey: Keys.notifyWaitingInput.rawValue); fire() }
+    }
+    @Published var notifyNeedsAuth: Bool {
+        didSet { defaults.set(notifyNeedsAuth, forKey: Keys.notifyNeedsAuth.rawValue); fire() }
+    }
+    @Published var notifyDone: Bool {
+        didSet { defaults.set(notifyDone, forKey: Keys.notifyDone.rawValue); fire() }
+    }
 
     // MARK: - Token (file-backed, see TokenStore)
 
     var haToken: String? {
         get { TokenStore.get() }
         set { TokenStore.set(newValue); fire() }
+    }
+
+    var barkDeviceKey: String? {
+        get { PushKeyStore.get() }
+        set { PushKeyStore.set(newValue); fire() }
+    }
+
+    /// The set of states the user wants push for, derived from the three toggles.
+    var pushTriggerStates: Set<VibeBrokerCore.State> {
+        var s: Set<VibeBrokerCore.State> = []
+        if notifyWaitingInput { s.insert(.waitingInput) }
+        if notifyNeedsAuth { s.insert(.needsAuth) }
+        if notifyDone { s.insert(.done) }
+        return s
     }
 
     // MARK: - Derived
@@ -80,6 +109,11 @@ final class SettingsStore: ObservableObject {
             ?? .brokerEmulated
         self.colors = Self.loadColors(defaults: defaults)
         self.homeSSIDHint = defaults.string(forKey: Keys.homeSSIDHint.rawValue)
+        self.pushEnabled = defaults.object(forKey: Keys.pushEnabled.rawValue) as? Bool ?? false
+        self.barkServerURL = defaults.string(forKey: Keys.barkServerURL.rawValue) ?? "https://api.day.app"
+        self.notifyWaitingInput = defaults.object(forKey: Keys.notifyWaitingInput.rawValue) as? Bool ?? true
+        self.notifyNeedsAuth = defaults.object(forKey: Keys.notifyNeedsAuth.rawValue) as? Bool ?? true
+        self.notifyDone = defaults.object(forKey: Keys.notifyDone.rawValue) as? Bool ?? true
     }
 
     private static func defaultColors() -> [VibeBrokerCore.State: ColorConfig] {
@@ -126,6 +160,12 @@ final class SettingsStore: ObservableObject {
         renderMode = .brokerEmulated
         colors = Self.defaultColors()
         homeSSIDHint = nil
+        pushEnabled = false
+        barkServerURL = "https://api.day.app"
+        notifyWaitingInput = true
+        notifyNeedsAuth = true
+        notifyDone = true
+        PushKeyStore.set(nil)
     }
 
     enum Keys: String, CaseIterable {
@@ -138,5 +178,10 @@ final class SettingsStore: ObservableObject {
         case renderMode         = "renderMode"
         case colors             = "colors"
         case homeSSIDHint       = "homeSSIDHint"
+        case pushEnabled        = "pushEnabled"
+        case barkServerURL      = "barkServerURL"
+        case notifyWaitingInput = "notifyWaitingInput"
+        case notifyNeedsAuth    = "notifyNeedsAuth"
+        case notifyDone         = "notifyDone"
     }
 }

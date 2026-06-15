@@ -57,4 +57,35 @@ final class ConfigBuilderTests: XCTestCase {
         XCTAssertEqual(parsed.homeAssistant.token, cfg.homeAssistant.token)
         XCTAssertEqual(parsed.colors[.working]?.rgb, [40, 120, 255])
     }
+
+    func testNotificationsRoundTripsThroughConfigJSON() throws {
+        let raw: [String: Any] = [
+            "broker": ["port": 17345],
+            "homeAssistant": ["url": "http://h:8123", "token": "tk", "lightEntity": "light.x"],
+            "behavior": [
+                "sessionTtlSeconds": 300, "errorAutoClearSeconds": 5,
+                "doneBlinkSeconds": 2, "waitingInputBlinkSeconds": 3, "debounceMillis": 100,
+            ],
+            "colors": [
+                "idle":         ["rgb": [80, 30, 120],  "brightness": 80,  "effect": "solid"],
+                "working":      ["rgb": [40, 120, 255], "brightness": 200, "effect": "breathe"],
+                "compacting":   ["rgb": [240, 220, 60], "brightness": 200, "effect": "breathe"],
+                "waiting_input":["rgb": [255, 140, 30], "brightness": 220, "effect": "blink_then_solid"],
+                "needs_auth":   ["rgb": [255, 30, 30],  "brightness": 230, "effect": "solid"],
+                "error":        ["rgb": [255, 30, 30],  "brightness": 230, "effect": "blink"],
+                "done":         ["rgb": [80, 30, 120],  "brightness": 200, "effect": "blink"],
+            ],
+            "notifications": [
+                "enabled": true,
+                "serverURL": "https://api.day.app",
+                "deviceKey": "DK",
+                "triggerStates": ["done", "needs_auth"],
+            ],
+        ]
+        let data = try JSONSerialization.data(withJSONObject: raw)
+        let cfg = try Config.parse(data)
+        XCTAssertTrue(cfg.notifications.enabled)
+        XCTAssertEqual(cfg.notifications.deviceKey, "DK")
+        XCTAssertEqual(cfg.notifications.triggerStates, [.done, .needsAuth])
+    }
 }
