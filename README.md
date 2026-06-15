@@ -51,6 +51,7 @@ Higher-priority states beat lower-priority ones when multiple sessions are activ
 - **Live session list** — the menu's Sessions list shows only sessions VibeLight has received real hook events from. It deliberately does *not* guess from transcript files on disk: a file's modification time can't tell an open-but-idle session from a closed one, so guessing over-counts. (A filename-based seeder, `TranscriptDiscovery`, still ships as opt-in API but is no longer wired at launch.)
 - **At-home detection** — uses `NWPathMonitor` + periodic HA `/api/` probes. When you're off your home network the light isn't reachable, so VibeLight pauses driving instead of spamming failed REST calls. Status is visible in the menu.
 - **Pause** — pause 15 min / 1 h / until tomorrow / indefinitely from the menubar. Useful when you don't want the lamp blinking through a meeting.
+- **Push notifications (optional)** — beyond the lamp, VibeLight can push to your phone via [Bark](https://github.com/Finb/Bark) when a session needs you (`WAITING_INPUT`/`NEEDS_AUTH`) or finishes (`DONE`). Per-session, grouped by project, off by default. Configure in Settings → Notifications. Pause silences push too; push still fires when you're away from home (it's APNs, not your LAN).
 - **Test render** — pick a state from the menu to drive the light to that state on demand. Great for picking colors.
 - **Onboarding wizard** — first launch walks you through HA URL (mDNS LAN scan included), token, light entity, hook installation, network confirmation, and a guided light test.
 - **Launch at login** — toggled via `SMAppService`. Unsigned dev builds will show a warning (see Open tasks).
@@ -102,6 +103,7 @@ Once running, the menubar shows a colored circle reflecting the effective state.
 - **Settings** — open the settings window (NavigationSplitView sidebar):
   - **General** — launch at login, default pause duration.
   - **Integrations** — HA URL/scan/token, light entity picker, connection test, Claude Code hook install/uninstall.
+  - **Notifications** — enable Bark push, server URL + device key, a "send test" button, and per-state toggles (waiting / needs-auth / done).
   - **Light Effects** — per-state color picker, brightness slider, effect dropdown, grouped into Session / Interactions / System.
   - **Network** — at-home / away status, SSID hint, manual probe button.
   - **Scene Pack** — switch between Broker-Emulated and Scene Pack driver, install/uninstall the seven HA scenes.
@@ -182,6 +184,9 @@ Tracked roughly in priority order. This is what's *not yet* done, in case you wa
 - [ ] **Non-HA backends** — abstract `LightDriver` enough to add LIFX LAN, Hue Bridge direct, or Govee LAN as alternatives.
 - [ ] **Other agents** — Cursor, Aider, anything that exposes a hook surface.
 - [ ] **Web dashboard** — read-only view of session history and state timeline.
+- [ ] **Push: tap-to-jump** — set the Bark `url` so tapping a push deep-links back to the originating terminal (depends on terminal pane jump-back).
+- [ ] **Push: other channels** — abstract `Notifier` to add ntfy / Pushover / native macOS notifications.
+- [ ] **Push: global rate-limit** — optional cap so many simultaneous `DONE`s don't produce a burst of pushes.
 
 ---
 
